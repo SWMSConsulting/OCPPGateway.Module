@@ -9,15 +9,12 @@ public class UnknownOCPPChargeTagViewController : ObjectViewController<ObjectVie
 {
     public UnknownOCPPChargeTagViewController()
     {
-        if (OCPPChargeTag.AssignableTypes.Count() == 1)
+        PopupWindowShowAction showPopUpAction = new PopupWindowShowAction(this, "Add to Charge Tags", "View")
         {
-            PopupWindowShowAction showPopUpAction = new PopupWindowShowAction(this, "Add to Charge Tags", "View")
-            {
-                ImageName = "Actions_Add",
-                SelectionDependencyType = SelectionDependencyType.RequireSingleObject
-            };
-            showPopUpAction.CustomizePopupWindowParams += showPopUpAction_CustomizePopupWindowParams;
-        }
+            ImageName = "Actions_Add",
+            SelectionDependencyType = SelectionDependencyType.RequireSingleObject
+        };
+        showPopUpAction.CustomizePopupWindowParams += showPopUpAction_CustomizePopupWindowParams;
     }
     public void showPopUpAction_CustomizePopupWindowParams(object sender, CustomizePopupWindowParamsEventArgs e)
     {

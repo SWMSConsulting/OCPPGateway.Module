@@ -9,15 +9,12 @@ public class UnknownOCPPChargePointViewController : ObjectViewController<ObjectV
 {
     public UnknownOCPPChargePointViewController()
     {
-        if (OCPPChargePoint.AssignableTypes.Count() == 1)
+        PopupWindowShowAction showPopUpAction = new PopupWindowShowAction(this, "Add to Charge Points", "View")
         {
-            PopupWindowShowAction showPopUpAction = new PopupWindowShowAction(this, "Add to Charge Points", "View")
-            {
-                ImageName = "Actions_Add",
-                SelectionDependencyType = SelectionDependencyType.RequireSingleObject
-            };
-            showPopUpAction.CustomizePopupWindowParams += showPopUpAction_CustomizePopupWindowParams;
-        }
+            ImageName = "Actions_Add",
+            SelectionDependencyType = SelectionDependencyType.RequireSingleObject
+        };
+        showPopUpAction.CustomizePopupWindowParams += showPopUpAction_CustomizePopupWindowParams;
     }
     public void showPopUpAction_CustomizePopupWindowParams(object sender, CustomizePopupWindowParamsEventArgs e)
     {
