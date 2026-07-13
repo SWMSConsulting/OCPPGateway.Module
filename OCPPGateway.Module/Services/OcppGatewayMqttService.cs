@@ -211,20 +211,18 @@ public class OcppGatewayMqttService
             return;
         }
 
-        using (var scope = _serviceScopeFactory.CreateScope())
+        using var scope = _serviceScopeFactory.CreateScope();
+        var objectSpaceFactory = scope.ServiceProvider.GetRequiredService<INonSecuredObjectSpaceFactory>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<UnknownOCPPChargePoint>();
+
+        var existing = objectSpace.FindObject<UnknownOCPPChargePoint>(CriteriaOperator.Parse("Identifier = ?", chargePoint.ChargePointId));
+        if (existing == null)
         {
-            var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
-            var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<UnknownOCPPChargePoint>();
-
-            var existing = objectSpace.FindObject<UnknownOCPPChargePoint>(CriteriaOperator.Parse("Identifier = ?", chargePoint.ChargePointId));
-            if (existing == null)
-            {
-                existing = objectSpace.CreateObject<UnknownOCPPChargePoint>();
-                existing.Identifier = chargePoint.ChargePointId;
-            }
-
-            objectSpace.CommitChanges();
+            existing = objectSpace.CreateObject<UnknownOCPPChargePoint>();
+            existing.Identifier = chargePoint.ChargePointId;
         }
+
+        objectSpace.CommitChanges();
     }
 
     public void HandleUnknownChargeTag(string payload)
@@ -236,22 +234,20 @@ public class OcppGatewayMqttService
             return;
         }
 
-        using (var scope = _serviceScopeFactory.CreateScope())
+        using var scope = _serviceScopeFactory.CreateScope();
+        var objectSpaceFactory = scope.ServiceProvider.GetRequiredService<INonSecuredObjectSpaceFactory>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<UnknownOCPPChargeTag>();
+
+        var existing = objectSpace.FindObject<UnknownOCPPChargeTag>(CriteriaOperator.Parse("Identifier = ?", chargeTag.TagId));
+        if (existing == null)
         {
-            var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
-            var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<UnknownOCPPChargeTag>();
-
-            var existing = objectSpace.FindObject<UnknownOCPPChargeTag>(CriteriaOperator.Parse("Identifier = ?", chargeTag.TagId));
-            if (existing == null)
-            {
-                existing = objectSpace.CreateObject<UnknownOCPPChargeTag>();
-                existing.Identifier = chargeTag.TagId;
-            }
-            existing.ChargePointIdentifier = chargeTag.ChargePointIdentifier ?? "";
-            existing.Timestamp = DateTime.Now;
-
-            objectSpace.CommitChanges();
+            existing = objectSpace.CreateObject<UnknownOCPPChargeTag>();
+            existing.Identifier = chargeTag.TagId;
         }
+        existing.ChargePointIdentifier = chargeTag.ChargePointIdentifier ?? "";
+        existing.Timestamp = DateTime.Now;
+
+        objectSpace.CommitChanges();
     }
 
     public async Task HandleTransaction(string payload, string correlationData)
@@ -273,8 +269,8 @@ public class OcppGatewayMqttService
             return;
         }
 
-        var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
-        var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace(OCPPTransaction.AssignableType);
+        var objectSpaceFactory = scope.ServiceProvider.GetRequiredService<INonSecuredObjectSpaceFactory>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace(OCPPTransaction.AssignableType);
 
         var chargePoint = objectSpace.FindObject<OCPPChargePoint>(CriteriaOperator.Parse("Identifier = ?", transaction.ChargePointId));
         if (chargePoint == null)
@@ -348,34 +344,32 @@ public class OcppGatewayMqttService
             return;
         }
 
-        using (var scope = _serviceScopeFactory.CreateScope())
+        using var scope = _serviceScopeFactory.CreateScope();
+        var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargePointConnector>();
+
+        var chargePoint = objectSpace.FindObject<OCPPChargePoint>(CriteriaOperator.Parse("Identifier = ?", status.ChargePointId));
+        if (chargePoint == null)
         {
-            var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
-            var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargePointConnector>();
-
-            var chargePoint = objectSpace.FindObject<OCPPChargePoint>(CriteriaOperator.Parse("Identifier = ?", status.ChargePointId));
-            if (chargePoint == null)
-            {
-                _logger.LogError("ChargePoint not found: {ChargePointId}", [status.ChargePointId]);
-                return;
-            }
-
-            var connector = chargePoint.Connectors.FirstOrDefault(c => c.Identifier == status.ConnectorId);
-            if (connector == null)
-            {
-                _logger.LogError("Connector not found {ConnectorId} for {ChargePointId}", [status.ConnectorId, status.ChargePointId]);
-                return;
-            }
-
-            connector.LastStatus = status.LastStatus;
-            connector.LastConsumption = status.LastConsumption;
-            connector.LastMeter = status.LastMeter;
-            connector.LastStateOfCharge = status.StateOfCharge;
-
-            objectSpace.CommitChanges();
-
-            OnChargePointConnectorUpdated(connector);
+            _logger.LogError("ChargePoint not found: {ChargePointId}", [status.ChargePointId]);
+            return;
         }
+
+        var connector = chargePoint.Connectors.FirstOrDefault(c => c.Identifier == status.ConnectorId);
+        if (connector == null)
+        {
+            _logger.LogError("Connector not found {ConnectorId} for {ChargePointId}", [status.ConnectorId, status.ChargePointId]);
+            return;
+        }
+
+        connector.LastStatus = status.LastStatus;
+        connector.LastConsumption = status.LastConsumption;
+        connector.LastMeter = status.LastMeter;
+        connector.LastStateOfCharge = status.StateOfCharge;
+
+        objectSpace.CommitChanges();
+
+        OnChargePointConnectorUpdated(connector);
     }
     
     public async Task HandleChargePoint(string identifier, string correlationData)
@@ -387,7 +381,7 @@ public class OcppGatewayMqttService
 
         using var scope = _serviceScopeFactory.CreateScope();
         var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
-        var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargePoint>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargePoint>();
 
         if(identifier == "all")
         {
@@ -418,7 +412,7 @@ public class OcppGatewayMqttService
 
         using var scope = _serviceScopeFactory.CreateScope();
         var objectSpaceFactory = scope.ServiceProvider.GetRequiredService<INonSecuredObjectSpaceFactory>();
-        var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargeTag>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargeTag>();
 
         if (identifier == "all")
         {

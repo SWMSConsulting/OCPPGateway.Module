@@ -39,7 +39,7 @@ public class OcppMessageCallbackService
 
         using var scope = _serviceScopeFactory.CreateScope();
         var objectSpaceFactory = scope.ServiceProvider.GetRequiredService<INonSecuredObjectSpaceFactory>();
-        var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPMessageCallbackLink>();
+        using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPMessageCallbackLink>();
 
         var actionCallbackLinks = objectSpace.GetObjects<OCPPMessageCallbackLink>()
             .Where(l => l.Action == args.Action && (l.FromChargePoint == null || l.FromChargePoint == args.FromChargePoint))
