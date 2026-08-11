@@ -459,7 +459,7 @@ public class OcppGatewayMqttService
     #endregion
 
     #region OnDataToGatewayReceived
-    public async void OnDataToGatewayReceived(MessageReceivedEventArgs args)
+    public void OnDataToGatewayReceived(MessageReceivedEventArgs args)
     {
         DataToGatewayReceived?.Invoke(this, args);
     }
@@ -548,10 +548,22 @@ public class OcppGatewayMqttService
         return JsonConvert.SerializeObject(obj, JsonSerializerSettings);
     }
 
-    protected async void OnConfiguring()
+    protected void OnConfiguring()
     {
-        await ConnectMqtt();
-        _logger.LogInformation("MQTT SERVICE SETUP END");
+        _ = OnConfiguringAsync();
+    }
+
+    private async Task OnConfiguringAsync()
+    {
+        try
+        {
+            await ConnectMqtt();
+            _logger.LogInformation("MQTT SERVICE SETUP END");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during MQTT configuration");
+        }
     }
 
     private async Task ConnectMqtt()
