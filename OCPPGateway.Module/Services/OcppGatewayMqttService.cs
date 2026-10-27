@@ -1,17 +1,15 @@
-﻿using OCPPGateway.Module.Models;
-using DevExpress.Data.Filtering;
+﻿using DevExpress.Data.Filtering;
+using DevExpress.ExpressApp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MQTTnet;
-using MQTTnet.Client;
+using MQTTnet.Internal;
 using Newtonsoft.Json;
 using OCPPGateway.Module.BusinessObjects;
 using OCPPGateway.Module.Messages_OCPP16;
-using System.Text;
+using OCPPGateway.Module.Models;
 using OCPPGateway.Module.NonPersistentObjects;
-using DevExpress.ExpressApp;
-using MQTTnet.Internal;
-using DevExpress.ExpressApp.Security;
+using System.Text;
 
 namespace OCPPGateway.Module.Services;
 
@@ -81,7 +79,7 @@ public class OcppGatewayMqttService
         _serviceScopeFactory = serviceScopeFactory;
 
         // Create a new MQTT client.
-        var factory = new MqttFactory();
+        var factory = new MqttClientFactory();
         mqttClient = factory.CreateMqttClient();
 
         var mqttHost = Environment.GetEnvironmentVariable("MQTT_HOST");
@@ -205,7 +203,7 @@ public class OcppGatewayMqttService
     public void HandleUnknownChargePoint(string payload)
     {
         var chargePoint = JsonConvert.DeserializeObject<UnknownChargePoint>(payload, JsonSerializerSettings);
-        if(chargePoint == null)
+        if (chargePoint == null)
         {
             _logger.LogError("Failed to deserialize UnknownChargePoint");
             return;
@@ -288,7 +286,7 @@ public class OcppGatewayMqttService
                 .Where(t => !t.StopTime.HasValue)
                 .Select(c => c.ToTransaction())
                 .ToList() ?? [];
-            if(transaction.ConnectorId > 0)
+            if (transaction.ConnectorId > 0)
             {
                 openTransactions = openTransactions.Where(t => t.ConnectorId == transaction.ConnectorId).ToList();
             }
@@ -371,7 +369,7 @@ public class OcppGatewayMqttService
 
         OnChargePointConnectorUpdated(connector);
     }
-    
+
     public async Task HandleChargePoint(string identifier, string correlationData)
     {
         if (string.IsNullOrEmpty(identifier))
@@ -383,11 +381,11 @@ public class OcppGatewayMqttService
         var objectSpaceFactory = scope.ServiceProvider.GetService<INonSecuredObjectSpaceFactory>();
         using var objectSpace = objectSpaceFactory.CreateNonSecuredObjectSpace<OCPPChargePoint>();
 
-        if(identifier == "all")
+        if (identifier == "all")
         {
             var chargePoints = objectSpace?.GetObjects<OCPPChargePoint>().Select(p => p.ChargePoint).ToList();
 
-            if(chargePoints != null)
+            if (chargePoints != null)
             {
                 await Publish(chargePoints, identifier, correlationData);
                 return;
@@ -402,7 +400,7 @@ public class OcppGatewayMqttService
         }
         await PublishNull(nameof(ChargePoint), identifier, correlationData);
     }
-    
+
     public async Task HandleChargeTag(string identifier, string correlationData)
     {
         if (string.IsNullOrEmpty(identifier))
@@ -611,7 +609,7 @@ public class OcppGatewayMqttService
             OnDataToGatewayReceived(args);
         }
 
-        if(MatchesWildcard(arg.ApplicationMessage.Topic, TopicSubscribeOcpp16FromChargePoint))
+        if (MatchesWildcard(arg.ApplicationMessage.Topic, TopicSubscribeOcpp16FromChargePoint))
         {
             OCPPMessageReceived?.Invoke(this, args);
         }
